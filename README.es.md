@@ -116,3 +116,14 @@ Ataca el problema por **caminos distintos**: un conector, tu propio repo, una sk
 2. Tu IA decide qué queda: `solutions.py --from cand.json --review '{"order": [...], "drop": [...], "why": {...}, "add": [...]}'`.
 
 En la lista final, 🔎 es lo encontrado y verificado, y 🧠 son las ideas que agregó la IA.
+
+## improve.py — recomendaciones que no pediste
+
+`python3 improve.py [--notas ...] [--top 3] [--no-check]` lee tus notas y el historial de los buscadores. Sin que preguntes, te dice:
+- **El otro día:** qué quedó pendiente y cómo retomarlo.
+- **Lo que usas:** qué herramientas tuyas se abandonaron, con el comando para buscar una alternativa.
+- **Por si lo ocupamos:** problemas que aparecen en tus notas aunque no los hayas preguntado.
+- **Búsquedas viejas:** las que quizá ya tengan algo mejor.
+- **Ideas de la nada:**
+  - repos que nacieron esta semana sobre tus temas (salta los que crecen demasiado rápido sin licencia y las apps solo de Windows);
+  - combinaciones de dos herramientas tuyas que nunca has juntado.
