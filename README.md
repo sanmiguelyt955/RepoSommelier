@@ -139,3 +139,14 @@ python3 bottleneck.py "..." --run 2 --no-gemini                                 
 ```
 
 A note line only counts if it also says something went wrong (a note that just describes something is not your bottleneck); what you say weighs 5×. For platform blocks it only looks for official or authorized routes — it never searches for ways to dodge a block. Read-only: it never installs or runs what it finds.
+
+## solutions.py — several excellent ways to solve your problem
+
+```
+python3 solutions.py "YouTube blocks downloads from the cloud"
+python3 solutions.py "..." --no n8n paid        # "I don't want n8n / nothing paid": out, the next one at the same level comes in
+python3 solutions.py "..." --more               # more options; it remembers what it already showed you
+python3 solutions.py --bottleneck 1 --notes ~/notes
+```
+
+It attacks the problem from different paths (a connector, your own repo, a skill, automating it, an alternative tool, an MCP server, a CLI, a library, and what fixes that kind of bottleneck), keeps the best tool of each path that works, and ranks the options best → least good — but only options close to the best one pass (`--gap`, default 20 points): it does not lower the bar to fill the list. When options run out it never says "there are no more": it searches again with new words and other angles, and always offers `--more`. Leaked material, cracks and jailbreaks are never recommended; for platform blocks only official or authorized routes.

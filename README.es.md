@@ -91,3 +91,22 @@ python3 bottleneck.py "..." --run 2 --no-gemini                          # y arm
 **Seguridad:**
 - Para los bloqueos de plataforma solo busca rutas oficiales o autorizadas. Nunca busca cómo saltarse un bloqueo.
 - Solo lee: nunca instala ni ejecuta lo que encuentra.
+
+## solutions.py — varias soluciones excelentes para tu problema
+
+```
+python3 solutions.py "YouTube bloquea las descargas desde la nube"
+python3 solutions.py "..." --no n8n "de pago"    # «no quiero n8n», «nada de pago»: fuera, y entra la siguiente al mismo nivel
+python3 solutions.py "..." --more                # más opciones; recuerda lo que ya te mostró
+python3 solutions.py --bottleneck 1 --notas ~/notas
+```
+
+Ataca el problema por **caminos distintos**: un conector, tu propio repo, una skill, automatizarlo, una herramienta alternativa, un servidor MCP, una herramienta de comandos, una librería y lo que arregla ese tipo de cuello. De cada camino se queda con la mejor herramienta que funcione.
+
+**Cómo ordena:** de la mejor a la menos buena, pero solo pasan las que están cerca de la mejor (`--gap`, 20 puntos). No baja la vara para rellenar.
+
+**Nunca dice «ya no hay más ideas»:** si se le acaban, busca con otras palabras y otros enfoques, y siempre ofrece `--more`.
+
+**Seguridad:**
+- Nunca recomienda material filtrado, cracks ni jailbreaks.
+- Para bloqueos de plataforma solo propone rutas oficiales o autorizadas.
