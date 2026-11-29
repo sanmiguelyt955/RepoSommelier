@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FINDERS = {"repo": ROOT / "reposommelier" / "reposommelier.py",
            "connector": ROOT / "mcpsommelier" / "mcpsommelier.py",
            "skill": ROOT / "skillsommelier" / "skillsommelier.py"}
-ICON = {"repo": "📦", "connector": "🔌", "skill": "🎓", "ai": "🤖"}
+ICON = {"repo": "📦", "connector": "🔌", "skill": "🎓", "api": "🌐", "ai": "🤖"}
 NC = re.compile(r"cc[- ]by[- ]nc|non[- ]?commercial|no comercial|não comercial|research (use )?only|for research purposes only|"
                 r"not for commercial|personal use only", re.I)
 PERMISSIVE = {"mit", "apache-2.0", "bsd-2-clause", "bsd-3-clause", "isc", "mpl-2.0", "unlicense", "0bsd", "zlib",
@@ -43,14 +43,14 @@ T = {
            "where": "donde corre", "ai": "🤖 lo hace la IA sola", "none": "—", "backup": "Respaldo", "best": "Mejor",
            "paid": "💳 de paga (opcional)", "nc": "⛔ licencia NO comercial", "check": "⚠️ revisa la licencia",
            "have": "✅ ya lo tienes", "steps": "Pasos", "close": "⚠️ lo más cercano", "combo": "🥇 Combinación recomendada (primer lugar)",
-           "repos": "📦 Repos", "skills": "🎓 Skills", "conns": "🔌 Conectores", "step": "Paso", "why": "Por qué",
+           "repos": "📦 Repos", "skills": "🎓 Skills", "conns": "🔌 Conectores", "apis": "🌐 APIs gratis", "step": "Paso", "why": "Por qué",
            "ok": "✔ verificado", "unver": "⚠️ sin verificar", "dead": "descartados porque no funcionan", "pts": "Puntos",
            "mine": "Tuyo", "newbest": "Mejor (de toda la red)", "install": "Cómo empezar"},
     "en": {"title": "Your kit for", "cond": "Conditions", "free": "free", "money": "to monetize (commercial use)",
            "where": "runs on", "ai": "🤖 the AI does it alone", "none": "—", "backup": "Backup", "best": "Best",
            "paid": "💳 paid (optional)", "nc": "⛔ NON-commercial license", "check": "⚠️ check the license",
            "have": "✅ you have it", "steps": "Steps", "close": "⚠️ closest match", "combo": "🥇 Recommended combination (first place)",
-           "repos": "📦 Repos", "skills": "🎓 Skills", "conns": "🔌 Connectors", "step": "Step", "why": "Why",
+           "repos": "📦 Repos", "skills": "🎓 Skills", "conns": "🔌 Connectors", "apis": "🌐 Free APIs", "step": "Step", "why": "Why",
            "ok": "✔ verified", "unver": "⚠️ not verified", "dead": "dropped because they do not work", "pts": "Points",
            "mine": "Yours", "newbest": "Best (whole web)", "install": "How to start"},
     "pt": {"title": "Seu kit para", "cond": "Condições", "free": "grátis", "money": "para monetizar (uso comercial)",
@@ -105,7 +105,7 @@ def plan(goal):
         "know-how that clearly makes an AI agent do the step better. Give each step a 2-5 word ENGLISH search query. Read "
         "the conditions too. Return JSON {\"lang\": ISO 639-1 of the goal, \"free\": bool, \"commercial\": bool (they will "
         "make money with the result), \"steps\": [{\"step\": short name in the goal's language, \"query\": \"english words\", "
-        "\"kinds\": [\"repo\"|\"connector\"|\"skill\"], \"why\": one short sentence in the goal's language}]}. Goal: " + goal)
+        "\"kinds\": [\"repo\"|\"connector\"|\"skill\"|\"api\"], \"why\": one short sentence in the goal's language}]}. Goal: " + goal)
     if p and p.get("steps"):
         return p.get("lang") or lang, bool(p.get("free")) or free, bool(p.get("commercial")) or money, p["steps"][:7]
     parts = [x.strip(" .") for x in re.split(r",|;|\by luego\b|\by después\b|\bthen\b|\by que\b|\by\b|\band\b|\be\b", goal) if len(x.strip()) > 8]
@@ -115,6 +115,13 @@ def plan(goal):
 
 # ---------- 2. search ----------
 def run_finder(kind, query, where, free, inventory=None, top=5):
+    if kind == "api":                                          # 4th finder: free public APIs (apis.py, public-apis list)
+        try:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import apis
+            return {"ranking": apis.search(query, top)}
+        except Exception as e:
+            return {"error": str(e)[:200]}
     f = FINDERS[kind]
     if not f.exists():
         return {"missing": str(f)}
@@ -147,6 +154,10 @@ def normalize(kind, out):
                           "repo": gh.group(1).removesuffix(".git") if gh else None,
                           "how": "✅" if c.get("have") else (f"claude.ai → Conectores → {c['endpoint']}" if c.get("endpoint")
                                                               else c.get("setup", ""))})
+    elif kind == "api":
+        for a in out.get("ranking", []):
+            items.append({"name": a["name"], "url": a["url"], "score": a["score"], "desc": f"{a['desc']} (llave: {a['auth']})",
+                          "how": a["url"], "have": False, "paid": False, "endpoint": "", "api_url": a["url"]})
     else:
         for s in out.get("results", []) + out.get("needs_extra", []):
             items.append({"name": f"{s['repo']}/{s['skill']}", "url": f"https://github.com/{s['repo']}", "score": s["pts"],
@@ -183,6 +194,9 @@ def verify(kind, it):
     """True = works, False = broken, None = could not check."""
     if it.get("have"):
         return True
+    if kind == "api":
+        st = _http(it["api_url"], timeout=12)
+        return True if (st and st < 500) else (False if st and st >= 500 else None)
     if kind == "connector":
         if it.get("endpoint"):
             st = _http(it["endpoint"], json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
@@ -299,10 +313,10 @@ def main():
 
         with ThreadPoolExecutor(max_workers=4) as ex:
             jobs = {(i, k): ex.submit(run_finder, k, s["query"], a.where, free, a.inventory)
-                    for i, s in enumerate(steps) for k in s.get("kinds", []) if k in FINDERS}
+                    for i, s in enumerate(steps) for k in s.get("kinds", []) if k in FINDERS or k == "api"}
         kit, dead_all = [], []
         for i, s in enumerate(steps):
-            e = {"step": s["step"], "why": s.get("why", ""), "needs": [k for k in s.get("kinds", []) if k in FINDERS], "picks": {}}
+            e = {"step": s["step"], "why": s.get("why", ""), "needs": [k for k in s.get("kinds", []) if k in FINDERS or k == "api"], "picks": {}}
             for k in e["needs"]:
                 good, paid, dead = choose(k, normalize(k, jobs[(i, k)].result()), free, money, a.min)
                 dead_all += dead
@@ -396,7 +410,7 @@ def main():
         else:
             kit_txt = " + ".join(f"{ICON[k]} {e['picks'][k]['best'][0]['name']}" for k in c["kinds"])
         out.append(f"| {n} | {e['step']} | {kit_txt} | {c.get('score') or ''} | {c.get('why') or e['why']} |")
-    for kind, title in (("repo", L["repos"]), ("skill", L["skills"]), ("connector", L["conns"])):
+    for kind, title in (("repo", L["repos"]), ("skill", L["skills"]), ("connector", L["conns"]), ("api", L.get("apis", "🌐 APIs"))):
         rows = [(n, e) for n, e in enumerate(kit, 1) if kind in e["picks"]]
         if not rows: continue
         out += ["", f"## {title}", f"| # | {L['step']} | {L['best']} | {L['backup']} | {L['install']} |", "|---|---|---|---|---|"]

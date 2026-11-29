@@ -69,8 +69,19 @@ def gh_search(q, per=30):
         return []
 
 
+def resolved():
+    """Texts marked as solved with «bitacora.py resuelto»: pending items that contain them are not recommended again."""
+    log = ROOT / "Claude" / "registros" / "errores.jsonl"
+    try:
+        return [json.loads(l)["texto"].lower()[:40] for l in log.read_text().splitlines()
+                if l.strip() and json.loads(l).get("tipo") == "resuelto"]
+    except Exception:
+        return []
+
+
 def pending(fs, today, min_days=2, top=4):
     out, seen = [], set()
+    done = resolved()
     for f in fs:
         m = DATE_IN_NAME.search(f.name) or DATE_IN_NAME.search(str(f.parent))
         if not m:
@@ -81,7 +92,7 @@ def pending(fs, today, min_days=2, top=4):
             continue
         for ln in f.read_text(errors="ignore").splitlines():
             s = ln.strip(" -*#|>\t")
-            if 15 <= len(s) <= 220 and PENDING.search(ln) and not DONE.search(s):
+            if 15 <= len(s) <= 220 and PENDING.search(ln) and not DONE.search(s) and not any(d in s.lower() for d in done):
                 k = re.sub(r"\W+", " ", s.lower())[:70]
                 if k in seen: continue
                 seen.add(k)
@@ -185,6 +196,29 @@ def combo_idea(tools, seed):
     return {"a": a, "b": b}
 
 
+def repeated_errors(top=3):
+    """Errors in ../Claude/registros/errores.jsonl (herramientas/bitacora.py) that happened 2+ times: fix the root."""
+    log = ROOT / "Claude" / "registros" / "errores.jsonl"
+    if not log.exists():
+        return []
+    try:
+        sys.path.insert(0, str(ROOT / "Claude" / "herramientas"))
+        import bitacora
+    except Exception:
+        return []
+    es = [json.loads(l) for l in log.read_text().splitlines() if l.strip()]
+    errs = [e for e in es if e.get("tipo") == "error"]
+    c = Counter(bitacora.firma(e) for e in errs)
+    out = []
+    for f, n in c.most_common():
+        if n < 2:
+            break
+        group = [e for e in errs if bitacora.firma(e) == f]
+        fix = group[-1].get("arreglo", "")          # the most recent case decides (an old fix may not apply to it)
+        out.append({"n": n, "tool": group[-1]["herramienta"], "text": group[-1]["texto"], "fix": fix})
+    return out[:top]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--notes", "--notas", nargs="+", default=None)
@@ -202,6 +236,14 @@ def main():
         recs.append((60 + min(p["age"], 30), "El otro día",
                      f"El otro día ({p['date']}, hace {p['age']} días, en «{p['file']}») quedó: «{p['text'][:150]}». "
                      f"Lo podemos retomar y mejorar → `{cmd}`"))
+    for e in repeated_errors():
+        if e["fix"]:
+            msg = (f"El error «{e['text'][:90]}» ({e['tool']}) salió {e['n']} veces. Ya hay un arreglo ({e['fix'][:80]}): "
+                   f"te recomiendo aplicarlo en TODOS los lugares donde pasa, no solo en uno.")
+        else:
+            msg = (f"El error «{e['text'][:90]}» ({e['tool']}) salió {e['n']} veces y sigue sin arreglo de raíz → "
+                   f"`python3 solutions.py \"{e['tool']}: {e['text'][:60]}\"`")
+        recs.append((80 + e["n"], "Errores que se repiten", msg))
     stale, n_tools = stale_tools(fs, check=not a.no_check)
     for s in stale:
         why = "está archivado" if s["archived"] else f"no se actualiza desde hace {s['days']} días"
@@ -238,7 +280,7 @@ def main():
     if a.json:
         print(json.dumps([{"section": s, "text": t, "priority": p} for p, s, t in recs], ensure_ascii=False, indent=1)); return
     print(f"## 💡 Te recomiendo (aunque no preguntaste) · {today} · {len(fs)} notas leídas, {n_tools} herramientas tuyas, temas: {', '.join(my_t) or '—'}\n")
-    order = ["El otro día", "Lo que usas", "Por si lo ocupamos", "Búsquedas viejas", "Ideas de la nada"]
+    order = ["Errores que se repiten", "El otro día", "Lo que usas", "Por si lo ocupamos", "Búsquedas viejas", "Ideas de la nada"]
     for sec in order:
         items = [t for p, s, t in recs if s == sec]
         if items:

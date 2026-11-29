@@ -46,6 +46,7 @@ PATHS = [
     {"id": "alternative", "kinds": ["repo"], "hint": "alternative", "name": {"es": "Una herramienta alternativa", "en": "An alternative tool", "pt": "Uma ferramenta alternativa"}},
     {"id": "mcp", "kinds": ["connector", "repo"], "hint": "mcp server", "name": {"es": "Un servidor MCP para conectarlo a la IA", "en": "An MCP server to plug it into the AI", "pt": "Um servidor MCP para ligar na IA"}},
     {"id": "cli", "kinds": ["repo"], "hint": "cli tool", "name": {"es": "Una herramienta de línea de comandos", "en": "A command-line tool", "pt": "Uma ferramenta de linha de comando"}},
+    {"id": "api", "kinds": ["api"], "hint": "", "name": {"es": "Una API gratis que ya lo hace", "en": "A free API that already does it", "pt": "Uma API grátis que já faz"}},
     {"id": "library", "kinds": ["repo"], "hint": "python library", "name": {"es": "Una librería para armarlo con código", "en": "A library to build it with code", "pt": "Uma biblioteca para montar com código"}},
 ]
 SYN = {  # new words when the options run out (there are always more)
@@ -242,7 +243,7 @@ def main():
 
     paths = [p for p in PATHS if not (set(p["kinds"]) <= kinds_out)]
     if block:      # blocked platform: only official/authorized routes, never «alternative» tools that scrape around it
-        paths = [p for p in paths if p["id"] in ("connector", "skill", "mcp", "library")]
+        paths = [p for p in paths if p["id"] in ("connector", "skill", "mcp", "library", "api")]
         words = words + ["official"]
     pool, used, dropped, rnd = [], set(), [], mem["round"] if a.more else 0
     start = rnd
@@ -309,7 +310,7 @@ def main():
     print(f"# {L['title']}: {a.problem}\n_{L['rank']}_\n")
     print(f"| # | {L['path']} | {L['sol']} | {L['pts']} | {L['why']} | {L['how']} |")
     print("|---|---|---|---|---|---|")
-    icon = {"repo": "📦", "connector": "🔌", "skill": "🎓"}
+    icon = {"repo": "📦", "connector": "🔌", "skill": "🎓", "api": "🌐"}
     for i, x in enumerate(picked, 1):
         ok = " ✔" if x.get("verified") else " ⚠️" if x.get("verified") is None else ""
         flags = (" ✅ ya lo tienes" if x.get("have") else "") + (" 💳" if x.get("paid") else "") + \
@@ -336,7 +337,7 @@ def review_phase(a):
     rest = [] if rv.get("order") else [c["name"] for c in sorted(st["candidates"], key=lambda c: -c["score"]) if c["name"] not in drop]
     rows = [dict(by[n], why_review=(rv.get("why") or {}).get(n)) for n in order + rest]
     added = rv.get("add", [])
-    icon = {"repo": "📦", "connector": "🔌", "skill": "🎓"}
+    icon = {"repo": "📦", "connector": "🔌", "skill": "🎓", "api": "🌐"}
     print(f"# {L['title']}: {st['problem']}\n_{L['rank']} · 🔎 = encontrado y verificado · 🧠 = idea agregada en la revisión_\n")
     print(f"| # | {L['path']} | {L['sol']} | {L['why']} | {L['how']} |")
     print("|---|---|---|---|---|")

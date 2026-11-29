@@ -156,3 +156,9 @@ It attacks the problem from different paths (a connector, your own repo, a skill
 ## improve.py — recommendations you did not ask for
 
 `python3 improve.py [--notes ...] [--top 3] [--no-check]` reads your notes and the finders' history and tells you, without being asked: what was left pending «the other day» and how to pick it up, which of the tools you use were abandoned (with the command for an alternative), problems in your notes «just in case», old searches that may have something better now, and **ideas out of nothing**: repos born this week on your topics (skipping fast-growing ones with no license and Windows-only apps) and combinations of two of your own tools.
+
+## apis.py (4th finder) and reverse.py (clean reverse engineering)
+
+- `apis.py "need"` — free public APIs from public-apis (~2,500), no-key first; kit.py, solutions.py and bottleneck.py now use it as the kind 🌐 `api`.
+- `reverse.py <repo | owner/repo/skill | url | name>` — reads the public material, adds «build your own X» tutorials and free APIs, and writes a sheet with the AI fallback: what it does, how it works, what makes it good, how WE would build our own with our tools, and its limits (license, never copy closed code). Saved in `../Claude/docs/reversa/`.
+- `improve.py` now also reads `../Claude/registros/errores.jsonl` (herramientas/bitacora.py) and recommends fixing at the root the errors that repeat.

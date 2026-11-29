@@ -127,3 +127,14 @@ En la lista final, 🔎 es lo encontrado y verificado, y 🧠 son las ideas que 
 - **Ideas de la nada:**
   - repos que nacieron esta semana sobre tus temas (salta los que crecen demasiado rápido sin licencia y las apps solo de Windows);
   - combinaciones de dos herramientas tuyas que nunca has juntado.
+
+## apis.py (4.º buscador) y reverse.py (ingeniería inversa limpia)
+
+- `apis.py "necesidad"` busca APIs públicas gratis en la lista de public-apis (unas 2,500), primero las que no piden llave. `kit.py`, `solutions.py` y `bottleneck.py` ya las usan como el tipo 🌐 `api`.
+- `reverse.py <repo | dueño/repo/skill | url | nombre>`:
+  1. Lee el material público.
+  2. Agrega tutoriales de «construye tu propio X» y APIs gratis relacionadas.
+  3. Con el respaldo de IA escribe una ficha: qué hace, cómo funciona, qué lo hace bueno, cómo haríamos la NUESTRA con nuestras herramientas y sus límites (licencia, nunca copiar código cerrado).
+  
+  La ficha se guarda en `../Claude/docs/reversa/`.
+- `improve.py` ahora también lee la bitácora (`../Claude/registros/errores.jsonl`, que se llena con `herramientas/bitacora.py`). Recomienda arreglar de raíz los errores que se repiten.

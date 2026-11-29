@@ -3,3 +3,4 @@ data/*
 __pycache__/
 *.pyc
 data/solutions.json
+data/public-apis.json
