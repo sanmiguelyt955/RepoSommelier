@@ -8,6 +8,7 @@ Same file in RepoSommelier, MCPSommelier and SkillSommelier. Works with repos, s
     python3 reverse.py https://www.opus.pro                                 # a public web page (Firecrawl)
     python3 reverse.py "Opus Clip"                                          # just a name: it finds the page/repo
     python3 reverse.py <target> --out ../Claude/docs/reversa                # where the sheet (ficha) is saved
+    python3 reverse.py https://original.com --compare https://nuestra.app   # + screenshots side by side and % difference
 
 What it does
  1. LOOK (public material only): README + license + stars of a repo, SKILL.md of a skill, the text of a public page.
@@ -93,6 +94,36 @@ def look(target):
         return "nombre", t, {}, ""
 
 
+SHOT_JS = """const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();
+for (const [url,out,w] of JSON.parse(process.argv[1])){const p=await b.newPage({viewport:{width:w,height:900}});
+try{await p.goto(url,{waitUntil:'networkidle',timeout:45000});}catch(e){}
+await p.screenshot({path:out});require('fs').writeFileSync(out+'.txt',await p.innerText('body').catch(()=>''));await p.close();}
+await b.close();})();"""
+
+
+def compare(original, ours, out_dir, widths=(390, 1280)):
+    """Public pages only. Screenshots of the original and ours at phone and desktop width, % of pixels that differ and
+    how similar the visible text is. → markdown lines. Nothing is logged into and no block is bypassed."""
+    import difflib, subprocess, tempfile
+    from PIL import Image, ImageChops
+    out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True)
+    jobs = [(u, str(out_dir / f"{tag}-{w}.png"), w) for w in widths for tag, u in (("original", original), ("nuestra", ours))]
+    with tempfile.TemporaryDirectory() as d:     # node finds the preinstalled playwright from any folder
+        subprocess.run(["node", "-e", SHOT_JS, json.dumps(jobs)], cwd=d, timeout=300, check=True)
+    md = ["## Comparación con la nuestra", "", "| Ancho | Píxeles distintos | Texto parecido | Capturas |", "|---|---|---|---|"]
+    for w in widths:
+        a, b = (Image.open(out_dir / f"{t}-{w}.png").convert("RGB") for t in ("original", "nuestra"))
+        b = b.resize(a.size)
+        diff = ImageChops.difference(a, b).convert("L").point(lambda v: 255 if v > 40 else 0)
+        pct = 100 * sum(diff.histogram()[255:]) / (a.size[0] * a.size[1])
+        ta, tb = ((out_dir / f"{t}-{w}.png.txt").read_text() for t in ("original", "nuestra"))
+        sim = 100 * difflib.SequenceMatcher(None, ta[:20000], tb[:20000]).ratio()
+        md.append(f"| {w} px | {pct:.0f} % | {sim:.0f} % | original-{w}.png · nuestra-{w}.png |")
+    md += ["", "_Se busca parecido en lo que HACE, no copiar el diseño: si los píxeles se parecen más de 70 %, revisa que no "
+           "estemos copiando su marca o su arte._", ""]
+    return md
+
+
 def byox_tutorials(words, top=4, need=2):
     try:
         txt = get(BYOX)
@@ -113,6 +144,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("target")
     ap.add_argument("--out", default=str(ROOT / "Claude" / "docs" / "reversa"))
+    ap.add_argument("--compare", metavar="NUESTRA_URL", help="screenshots of the original (target URL) vs ours")
     ap.add_argument("--no-ai", action="store_true", help="only the facts, no AI-written sheet")
     a = ap.parse_args()
     kind, name, facts, txt = look(a.target)
@@ -152,6 +184,8 @@ def main():
           "## Aprender a construirlo (build-your-own-x)", *([f"- {t}" for t in tut] or ["- No hay tutorial directo para esto."]), "",
           "## APIs gratis que ya hacen una parte (public-apis)",
           *([f"- [{r['name']}]({r['url']}) — {r['desc'][:100]} (llave: {r['auth']})" for r in api_rows] or ["- Ninguna directa."]), ""]
+    if a.compare and a.target.startswith("http"):
+        md += compare(a.target, a.compare, Path(a.out) / f"{slug}-capturas")
     Path(a.out).mkdir(parents=True, exist_ok=True)
     dest = Path(a.out) / f"{slug}.md"
     dest.write_text("\n".join(md), encoding="utf-8")
