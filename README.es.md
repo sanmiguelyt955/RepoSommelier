@@ -63,3 +63,31 @@ comparten el nombre se van abajo). Cada reemplazo real lleva 🔁.
 ```bash
 python3 kit.py "quiero hacer videos animados gratis con IA y publicarlos en YouTube para monetizarlos" --where cloud
 ```
+
+## bottleneck.py — encuentra tu cuello de botella y el kit que lo arregla
+
+Los tres buscadores ya no solo buscan cuando les pides: `bottleneck.py` lee lo que dices, tus notas o registros y el historial de los buscadores. Encuentra qué te frena o te bloquea, lo ordena y arma con `kit.py` el kit que arregla cada cuello. Detecta 10 tipos:
+- cuotas;
+- bloqueos de plataforma;
+- trabajo manual;
+- esperas;
+- disco o GPU;
+- inicios de sesión;
+- no estar encendido 24/7;
+- coordinación;
+- resultados malos;
+- costo.
+
+```
+python3 bottleneck.py "Gemini me da 429, cada video lo bajo a mano"     # lo que dices
+python3 bottleneck.py --notas ~/notas ~/proyecto/docs                    # lo encuentra en tus notas
+python3 bottleneck.py "..." --run 2 --no-gemini                          # y arma el kit de los 2 primeros
+```
+
+**Cómo cuenta:**
+- Una línea de tus notas solo cuenta si además dice que algo falló. Una nota que solo describe algo no es tu cuello.
+- Lo que tú dices pesa 5 veces más.
+
+**Seguridad:**
+- Para los bloqueos de plataforma solo busca rutas oficiales o autorizadas. Nunca busca cómo saltarse un bloqueo.
+- Solo lee: nunca instala ni ejecuta lo que encuentra.

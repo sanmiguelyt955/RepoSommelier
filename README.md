@@ -127,3 +127,15 @@ or 🤖 nothing when the AI does it alone. It respects your conditions: **free**
 python3 kit.py "I want to make animated videos for free with AI and publish them on YouTube to monetize them" --where cloud
 ```
 Needs the three repos side by side (../reposommelier, ../mcpsommelier, ../skillsommelier).
+
+## bottleneck.py — find your bottleneck and the kit that fixes it
+
+The three finders do not only search when you ask: `bottleneck.py` reads what you say, your notes/logs and the finders' own history, finds what slows you down or blocks you (quotas, platform blocks, manual work, waiting, disk/GPU, logins, not always-on, coordination, bad results, cost), ranks it and builds the kit that fixes each one with `kit.py`.
+
+```
+python3 bottleneck.py "Gemini gives me 429, every video I download by hand"      # what you say
+python3 bottleneck.py --notes ~/notes ~/project/docs                              # it finds it in your notes
+python3 bottleneck.py "..." --run 2 --no-gemini                                   # also build the kit for the top 2
+```
+
+A note line only counts if it also says something went wrong (a note that just describes something is not your bottleneck); what you say weighs 5×. For platform blocks it only looks for official or authorized routes — it never searches for ways to dodge a block. Read-only: it never installs or runs what it finds.

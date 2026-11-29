@@ -284,7 +284,7 @@ def main():
         L = T.get(lang, T["es"])
     else:
         if a.plan:   # the plan written by the agent that runs the kit (e.g. Claude), when it knows better or Gemini is down
-            pj = json.loads(Path(a.plan).read_text() if Path(a.plan).exists() else a.plan)
+            pj = json.loads(a.plan if a.plan.lstrip().startswith("{") else Path(a.plan).read_text())
             g_lang, g_free, g_money = guess(a.goal)
             lang, free, money, steps = pj.get("lang", g_lang), pj.get("free", g_free), pj.get("commercial", g_money), pj["steps"]
         else:
@@ -326,7 +326,7 @@ def main():
     # fit check + the best combination per step (one Gemini call; heuristic if it fails)
     listing = [{"id": f"{n}|{k}|{x['name']}", "step": e["step"], "kind": k, "tool": x["name"], "what": (x.get("desc") or "")[:140]}
                for n, e in enumerate(kit) for k, p in e["picks"].items() for x in p["best"] + p["backup"] + p["paid"]]
-    rv = json.loads(Path(a.review).read_text() if Path(a.review).exists() else a.review) if a.review else None
+    rv = json.loads(a.review if a.review.lstrip().startswith("{") else Path(a.review).read_text()) if a.review else None
     g = None if (rv or a.no_gemini) else gemini_json("Goal: «" + a.goal + "». (1) Drop every tool that does NOT really help its step of this goal. (2) For each step "
                     "number, pick the best COMBINATION among the remaining best tools of that step (one kind or several that "
                     "complement each other) and explain why in ONE short sentence in language '" + lang + "'. Return JSON "
