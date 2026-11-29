@@ -195,7 +195,15 @@ def main():
     ap.add_argument("--lang")
     ap.add_argument("--reset", action="store_true", help="forget what was shown for this problem")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--save", "--guardar", dest="save", metavar="FILE",
+                    help="phase 1: search, check and SAVE all candidates + print a review sheet for your AI agent, then stop")
+    ap.add_argument("--from", "--desde", dest="load", metavar="FILE", help="phase 2: use the candidates saved with --save")
+    ap.add_argument("--review", "--revision", dest="review", metavar="FILE|JSON",
+                    help='phase 2: the review written by your AI agent: {"order": ["name", ...], "drop": ["name"], '
+                         '"why": {"name": "why it fits"}, "add": [{"name", "path", "why", "how", "url"}]}')
     a = ap.parse_args()
+    if a.load:
+        return review_phase(a)
 
     focus_kind = None
     if a.bottleneck:
@@ -274,6 +282,17 @@ def main():
         rnd += 1
         if len(picked) >= a.count or rnd - start >= a.rounds:
             break
+    if a.save:      # phase 1: keep EVERYTHING that passed the checks (not only the same level) for the agent to review
+        Path(a.save).write_text(json.dumps({"problem": a.problem, "lang": lang, "excluded": nos, "free": free,
+                                            "candidates": [{k: v for k, v in x.items() if k != "path_name"} | {"path_label": x["path_name"][lang]}
+                                                           for x in pool]}, ensure_ascii=False, indent=1))
+        print(f"# REVIEW SHEET — {a.problem}\nFor each candidate decide: does it REALLY solve this problem? Order the good ones best → "
+              f"least good (all must be excellent), drop the rest, and ADD your own ideas if better ones exist (there always are).\n")
+        for x in pool:
+            print(f"- «{x['name']}» ({x['kind']}, {x['path_name'][lang]}, {x['score']} pts{', paid' if x.get('paid') else ''}) — {(x.get('desc') or '')[:150]}")
+        print(f'\nThen: solutions.py --from {a.save} --review \'{{"order": ["name", ...], "drop": ["name"], "why": {{"name": "..."}}, '
+              f'"add": [{{"name": "...", "path": "...", "why": "...", "how": "...", "url": "..."}}]}}\'')
+        return
     picked = picked[:a.count]
     ideas = [] if len(picked) >= a.count else [k for k in IDEAS][: a.count - len(picked)]
     mem["shown"] = list(dict.fromkeys(mem["shown"] + [x["name"] for x in picked]))
@@ -302,6 +321,37 @@ def main():
         print(f"| {j} | {L['idea']} | — | — | {IDEAS[k][lang]} | — |")
     if dropped:
         print(f"\n**{L['dropped']}:** " + ", ".join(f"{n} («{w}»)" for n, w in dropped[:10]))
+    print(f"\n{L['no']}\n{L['more']}")
+
+
+def review_phase(a):
+    """Phase 2: the agent's review decides. Kept order = the agent's; added ideas are marked 🧠."""
+    st = json.loads(Path(a.load).read_text())
+    lang = st.get("lang", "es")
+    L = T.get(lang, T["es"])
+    rv = json.loads(a.review if (a.review or "").lstrip().startswith("{") else Path(a.review).read_text()) if a.review else {}
+    by = {c["name"]: c for c in st["candidates"]}
+    drop = set(rv.get("drop", []))
+    order = [n for n in rv.get("order", []) if n in by and n not in drop]
+    rest = [] if rv.get("order") else [c["name"] for c in sorted(st["candidates"], key=lambda c: -c["score"]) if c["name"] not in drop]
+    rows = [dict(by[n], why_review=(rv.get("why") or {}).get(n)) for n in order + rest]
+    added = rv.get("add", [])
+    icon = {"repo": "📦", "connector": "🔌", "skill": "🎓"}
+    print(f"# {L['title']}: {st['problem']}\n_{L['rank']} · 🔎 = encontrado y verificado · 🧠 = idea agregada en la revisión_\n")
+    print(f"| # | {L['path']} | {L['sol']} | {L['why']} | {L['how']} |")
+    print("|---|---|---|---|---|")
+    i = 0
+    for x in rows:
+        i += 1
+        name = f"[{x['name']}]({x['url']})" if x.get("url") else x["name"]
+        print(f"| {i} | {x.get('path_label', '')} | 🔎 {icon.get(x.get('kind'), '')} {name}{' 💳' if x.get('paid') else ''} | "
+              f"{(x.get('why_review') or x.get('desc') or '').replace('|', '/')[:140]} | `{(x.get('how') or '')[:70]}` |")
+    for x in added:
+        i += 1
+        name = f"[{x['name']}]({x['url']})" if x.get("url") else x["name"]
+        print(f"| {i} | {x.get('path', '')} | 🧠 {name} | {(x.get('why') or '').replace('|', '/')[:140]} | `{(x.get('how') or '')[:70]}` |")
+    if drop:
+        print(f"\n**{L['dropped']}:** " + ", ".join(sorted(drop)))
     print(f"\n{L['no']}\n{L['more']}")
 
 

@@ -150,3 +150,5 @@ python3 solutions.py --bottleneck 1 --notes ~/notes
 ```
 
 It attacks the problem from different paths (a connector, your own repo, a skill, automating it, an alternative tool, an MCP server, a CLI, a library, and what fixes that kind of bottleneck), keeps the best tool of each path that works, and ranks the options best → least good — but only options close to the best one pass (`--gap`, default 20 points): it does not lower the bar to fill the list. When options run out it never says "there are no more": it searches again with new words and other angles, and always offers `--more`. Leaked material, cracks and jailbreaks are never recommended; for platform blocks only official or authorized routes.
+
+**Two phases (agent review), like kit.py:** `solutions.py "..." --save cand.json` searches, checks and saves every candidate and prints a review sheet; then your AI agent decides: `solutions.py --from cand.json --review '{"order": [...], "drop": [...], "why": {...}, "add": [...]}'`. Found-and-verified options are marked 🔎, ideas added by the agent 🧠.

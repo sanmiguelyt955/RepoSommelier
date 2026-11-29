@@ -110,3 +110,9 @@ Ataca el problema por **caminos distintos**: un conector, tu propio repo, una sk
 **Seguridad:**
 - Nunca recomienda material filtrado, cracks ni jailbreaks.
 - Para bloqueos de plataforma solo propone rutas oficiales o autorizadas.
+
+**Dos fases (revisión de tu IA), igual que kit.py:**
+1. `solutions.py "..." --save cand.json` busca, verifica, guarda todos los candidatos e imprime una hoja de revisión.
+2. Tu IA decide qué queda: `solutions.py --from cand.json --review '{"order": [...], "drop": [...], "why": {...}, "add": [...]}'`.
+
+En la lista final, 🔎 es lo encontrado y verificado, y 🧠 son las ideas que agregó la IA.
