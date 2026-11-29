@@ -150,9 +150,10 @@ T = {"es": {"title": "Tus cuellos de botella", "pts": "Puntos", "ev": "Evidencia
 
 
 def guess_lang(t):
-    t = t.lower()
-    if re.search(r"\b(você|não|então|também|fazer|está)\b", t): return "pt"
-    if re.search(r"[ñ¿¡]|\b(que|cada|para|pero|tengo|quiero|una|los|las)\b", t): return "es"
+    t = " " + t.lower() + " "
+    # Portuguese only with letters/words Spanish never uses («está», «para», «que» are both languages)
+    if re.search(r"[ãõç]|\b(você|não|então|também|isso|muito|está bem|obrigad)\b", t): return "pt"
+    if re.search(r"[ñ¿¡áéíóú]|\b(que|cada|para|pero|tengo|quiero|una|los|las|por|desde|hace|mis?|del)\b", t): return "es"
     return "en"
 
 
